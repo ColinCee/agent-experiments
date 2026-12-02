@@ -260,16 +260,16 @@ def moments(db: Path, projects: Path, measure: str, first: str, last: str) -> li
     rows = con.execute(MOMENTS, [measure, first, last]).fetchall()
     con.close()
     return [
-        {"s": s, "day": d, "uuid": u, "miss": bool(m), "file": str(_transcript(projects, p, s)), "first": bool(f)}
+        {"s": s, "day": d, "uuid": u, "miss": bool(m), "file": str(projects / p / f"{s}.jsonl"), "first": bool(f)}
         for s, d, u, m, p, f in rows
     ]
 
 
-def _transcript(projects: Path, project: str, session: str) -> Path:
+def _transcript(file: str) -> Path:
     """A session's own file. A continuation copies its entries into a file in its own folder, so the folder counted
-    for the session can be the continuation's."""
-    own = projects / project / f"{session}.jsonl"
-    return own if own.exists() else next(projects.glob(f"*/{session}.jsonl"), own)
+    for the session, and a pick saved before this lookup, can name the continuation's folder."""
+    own = Path(file)
+    return own if own.exists() else next(own.parent.parent.glob(f"*/{own.name}"), own)
 
 
 def prompts(picks: list[dict], most: int = CONTEXT_CHARS) -> dict[str, str]:
@@ -279,7 +279,7 @@ def prompts(picks: list[dict], most: int = CONTEXT_CHARS) -> dict[str, str]:
         by_file.setdefault(m["file"], []).append(m)
     out = {}
     for file, ms in by_file.items():
-        lines = Path(file).read_text(encoding="utf-8", errors="replace").splitlines()
+        lines = _transcript(file).read_text(encoding="utf-8", errors="replace").splitlines()
         for m in ms:
             out[m["uuid"]] = f"{context(lines, m['uuid'], most)}\n\n{ASK}"
     return out

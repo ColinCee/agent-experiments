@@ -203,7 +203,7 @@ def test_a_session_whose_folder_was_counted_from_a_continuation_is_read_from_its
     own.write_text("")
     (tmp_path / "b").mkdir()
 
-    assert replay._transcript(tmp_path, "b", "s0") == own
+    assert replay._transcript(str(tmp_path / "b" / "s0.jsonl")) == own
 
 
 def test_a_run_that_writes_no_replies_stores_no_verdict(tmp_path: Path, monkeypatch, capsys):
