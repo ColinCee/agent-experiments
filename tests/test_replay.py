@@ -5,6 +5,7 @@ import re
 import subprocess
 from pathlib import Path
 
+import duckdb
 import numpy as np
 import pytest
 from claude_agent_sdk import AssistantMessage, ResultMessage
@@ -194,6 +195,23 @@ def test_running_out_of_quota_stops_the_run_and_keeps_the_replies_written(tmp_pa
     assert main([*_store(tmp_path), "--model", "a"]) == 1
     (folder,) = (tmp_path / "replays").iterdir()
     assert len((folder / "replies.jsonl").read_text().splitlines()) == 3
+
+
+def test_a_session_whose_folder_was_counted_from_a_continuation_is_read_from_its_own_file(tmp_path: Path):
+    own = tmp_path / "a" / "s0.jsonl"
+    own.parent.mkdir()
+    own.write_text("")
+    (tmp_path / "b").mkdir()
+
+    assert replay._transcript(tmp_path, "b", "s0") == own
+
+
+def test_a_run_that_writes_no_replies_stores_no_verdict(tmp_path: Path, monkeypatch, capsys):
+    monkeypatch.setattr(replay, "_write_in_child", lambda out: 1)
+
+    assert main([*_store(tmp_path), "--model", "a"]) == 1
+    assert "nothing to score" in capsys.readouterr().out
+    assert duckdb.connect(str(tmp_path / "x.duckdb")).sql("select count(*) from replays").fetchone() == (0,)
 
 
 @pytest.mark.parametrize("measure", ["../x", "a b", ""])

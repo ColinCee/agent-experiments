@@ -260,9 +260,16 @@ def moments(db: Path, projects: Path, measure: str, first: str, last: str) -> li
     rows = con.execute(MOMENTS, [measure, first, last]).fetchall()
     con.close()
     return [
-        {"s": s, "day": d, "uuid": u, "miss": bool(m), "file": str(projects / p / f"{s}.jsonl"), "first": bool(f)}
+        {"s": s, "day": d, "uuid": u, "miss": bool(m), "file": str(_transcript(projects, p, s)), "first": bool(f)}
         for s, d, u, m, p, f in rows
     ]
+
+
+def _transcript(projects: Path, project: str, session: str) -> Path:
+    """A session's own file. A continuation copies its entries into a file in its own folder, so the folder counted
+    for the session can be the continuation's."""
+    own = projects / project / f"{session}.jsonl"
+    return own if own.exists() else next(projects.glob(f"*/{session}.jsonl"), own)
 
 
 def prompts(picks: list[dict], most: int = CONTEXT_CHARS) -> dict[str, str]:
@@ -460,6 +467,9 @@ def run(args, projects: Path) -> int:
         if code == QUOTA_EXIT:
             return 1
     replies = _read_replies(out / "replies.jsonl")
+    if code and not replies:
+        print("No replies were written, so there is nothing to score.")
+        return code
     scored = score(args.measures, manifest["measure"], picks, replies)
     r = judge(str(out), manifest["measure"], picks, scored, manifest["in_force"], np.random.default_rng(1))
     store(args.db, r)
