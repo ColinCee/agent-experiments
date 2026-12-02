@@ -265,6 +265,13 @@ def moments(db: Path, projects: Path, measure: str, first: str, last: str) -> li
     ]
 
 
+def _transcript(file: str) -> Path:
+    """A session's own file. A continuation copies its entries into a file in its own folder, so the folder counted
+    for the session, and a pick saved before this lookup, can name the continuation's folder."""
+    own = Path(file)
+    return own if own.exists() else next(own.parent.parent.glob(f"*/{own.name}"), own)
+
+
 def prompts(picks: list[dict], most: int = CONTEXT_CHARS) -> dict[str, str]:
     """Each moment's prompt, reading each transcript once."""
     by_file: dict[str, list[dict]] = {}
@@ -272,7 +279,7 @@ def prompts(picks: list[dict], most: int = CONTEXT_CHARS) -> dict[str, str]:
         by_file.setdefault(m["file"], []).append(m)
     out = {}
     for file, ms in by_file.items():
-        lines = Path(file).read_text(encoding="utf-8", errors="replace").splitlines()
+        lines = _transcript(file).read_text(encoding="utf-8", errors="replace").splitlines()
         for m in ms:
             out[m["uuid"]] = f"{context(lines, m['uuid'], most)}\n\n{ASK}"
     return out
@@ -460,6 +467,9 @@ def run(args, projects: Path) -> int:
         if code == QUOTA_EXIT:
             return 1
     replies = _read_replies(out / "replies.jsonl")
+    if code and not replies:
+        print("No replies were written, so there is nothing to score.")
+        return code
     scored = score(args.measures, manifest["measure"], picks, replies)
     r = judge(str(out), manifest["measure"], picks, scored, manifest["in_force"], np.random.default_rng(1))
     store(args.db, r)
