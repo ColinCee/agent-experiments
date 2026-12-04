@@ -21,7 +21,7 @@ import numpy as np
 from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, ResultMessage, query
 from claude_agent_sdk.types import SystemPromptFile, SystemPromptPreset
 
-from agent_experiments.counting import SCHEMA
+from agent_experiments.counting import SCHEMA, read_measures
 from agent_experiments.stats import USEFUL_DROP, Effect, compare_paired
 
 CONTEXT_CHARS = 24_000  # the tail of the conversation a reply is written from: enough for the last few turns
@@ -317,7 +317,7 @@ def score(measures: Path, measure: str, picks: list[dict], replies: list[dict]) 
         con.executemany("INSERT INTO texts VALUES (?, ?, ?, ?, ?, ?)", texts)
     if calls:
         con.executemany("INSERT INTO calls VALUES (?, ?, ?, ?, ?, ?, ?, ?)", calls)
-    con.execute(measures.read_text(encoding="utf-8"))
+    con.execute(read_measures(measures))
     found = con.execute("SELECT s, bool_or(miss) FROM chances WHERE measure = ? GROUP BY s", [measure]).fetchall()
     con.close()
     return {tuple(s.split(" ")): bool(miss) for s, miss in found}  # type: ignore[misc]
