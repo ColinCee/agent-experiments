@@ -27,10 +27,16 @@ CREATE TABLE IF NOT EXISTS sizes (
 
 def count(transcripts: str, measures: Path, db: Path) -> None:
     """Rebuilds the sessions, stamps, chances, names, changes, skill measures and rule measures tables in `db` from a glob of transcripts and a measures file."""
+    text = measures.read_text(encoding="utf-8")
+    # A shell heredoc once turned a regex's \b into a backspace, and that measure silently never matched.
+    if bad := [str(n) for n, line in enumerate(text.split("\n"), 1) if any(c < " " and c not in "\t\r" for c in line)]:
+        raise ValueError(
+            f"{measures} holds control characters on lines {', '.join(bad)}: a regex escape was likely mangled"
+        )
     con = duckdb.connect()
     con.execute("SET VARIABLE transcripts = ?", [transcripts.replace("\\", "/")])
     con.execute(files(__package__).joinpath("sessions.sql").read_text(encoding="utf-8"))
-    con.execute(measures.read_text(encoding="utf-8"))
+    con.execute(text)
     con.execute("CREATE TEMP TABLE IF NOT EXISTS measure_names (measure VARCHAR, name VARCHAR)")
     con.execute('CREATE TEMP TABLE IF NOT EXISTS changes (measure VARCHAR, "day" VARCHAR, what VARCHAR)')
     con.execute("CREATE TEMP TABLE IF NOT EXISTS skill_measures (measure VARCHAR, skill VARCHAR)")

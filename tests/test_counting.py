@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import duckdb
+import pytest
 
 from agent_experiments.counting import count
 
@@ -105,3 +106,38 @@ FROM calls GROUP BY s, "day";"""
     count(str(tmp_path / "projects" / "*" / "*.jsonl"), tmp_path / "measures.sql", db)
 
     assert duckdb.connect(str(db)).execute("SELECT miss FROM chances").fetchall() == [(True,)]
+
+
+def test_a_measures_file_with_a_control_character_is_refused(tmp_path: Path):
+    write(tmp_path / "projects" / "one", "s1", [typed("u1", "s1", "2026-01-01T09:00:00.000Z", "hi")])
+    (tmp_path / "measures.sql").write_text(MEASURES.replace("%bad%", "%\bbad%"))
+
+    with pytest.raises(ValueError, match="lines 2"):
+        count(str(tmp_path / "projects" / "*" / "*.jsonl"), tmp_path / "measures.sql", tmp_path / "x.duckdb")
+
+
+def test_a_browser_call_keeps_its_url_or_action(tmp_path: Path):
+    def call(uuid: str, ts: str, name: str, args: dict) -> dict:
+        entry = reply(uuid, "s1", ts, "", uuid)
+        entry["message"]["content"] = [{"type": "tool_use", "name": name, "input": args}]
+        return entry
+
+    entries = [
+        typed("u1", "s1", "2026-01-01T09:00:00.000Z", "change the setting"),
+        call("u2", "2026-01-01T09:00:01.000Z", "browser__navigate", {"url": "https://example.com/settings"}),
+        call("u3", "2026-01-01T09:00:02.000Z", "browser__computer", {"action": "screenshot"}),
+        call("u4", "2026-01-01T09:00:03.000Z", "browser__computer", {"action": "left_click", "coordinate": [1, 2]}),
+    ]
+    write(tmp_path / "projects" / "one", "s1", entries)
+    measures = """CREATE TEMP TABLE chances AS
+SELECT 'clicks' AS measure, s, "day", ts, uuid, arg = 'left_click' AS miss FROM calls;"""
+    (tmp_path / "measures.sql").write_text(measures)
+    db = tmp_path / "x.duckdb"
+
+    count(str(tmp_path / "projects" / "*" / "*.jsonl"), tmp_path / "measures.sql", db)
+
+    assert duckdb.connect(str(db)).execute("SELECT miss FROM chances ORDER BY ts").fetchall() == [
+        (False,),
+        (False,),
+        (True,),
+    ]
