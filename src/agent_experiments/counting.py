@@ -25,14 +25,21 @@ CREATE TABLE IF NOT EXISTS sizes (
 """
 
 
-def count(transcripts: str, measures: Path, db: Path) -> None:
-    """Rebuilds the sessions, stamps, chances, names, changes, skill measures and rule measures tables in `db` from a glob of transcripts and a measures file."""
+def read_measures(measures: Path) -> str:
+    """The measures file's text; exits naming its lines if it holds a control character."""
     text = measures.read_text(encoding="utf-8")
-    # A shell heredoc once turned a regex's \b into a backspace, and that measure silently never matched.
-    if bad := [str(n) for n, line in enumerate(text.split("\n"), 1) if any(c < " " and c not in "\t\r" for c in line)]:
-        raise ValueError(
+    # A shell heredoc can turn a regex's \b into a backspace, and the measure then never matches.
+    lines = enumerate(text.split("\n"), 1)
+    if bad := [str(n) for n, line in lines if any(c < " " and c not in "\t\r" for c in line)]:
+        raise SystemExit(
             f"{measures} holds control characters on lines {', '.join(bad)}: a regex escape was likely mangled"
         )
+    return text
+
+
+def count(transcripts: str, measures: Path, db: Path) -> None:
+    """Rebuilds the sessions, stamps, chances, names, changes, skill measures and rule measures tables in `db` from a glob of transcripts and a measures file."""
+    text = read_measures(measures)
     con = duckdb.connect()
     con.execute("SET VARIABLE transcripts = ?", [transcripts.replace("\\", "/")])
     con.execute(files(__package__).joinpath("sessions.sql").read_text(encoding="utf-8"))

@@ -49,7 +49,9 @@ SELECT s, "day", ts, uuid, b ->> 'text' AS txt, step FROM blocks WHERE (b ->> 't
 CREATE TEMP TABLE calls AS
 SELECT s, "day", ts, uuid, b ->> 'name' AS tool,
        coalesce(b -> 'input' ->> 'command', b -> 'input' ->> 'file_path', b -> 'input' ->> 'skill',
-                b -> 'input' ->> 'url', b -> 'input' ->> 'action', (b -> 'input' -> 'actions')::VARCHAR, '') AS arg,
+                if(regexp_matches(b ->> 'name', 'Browser__|chrome__'),
+                   coalesce(b -> 'input' ->> 'url', b -> 'input' ->> 'action', (b -> 'input' -> 'actions')::VARCHAR), NULL),
+                '') AS arg,
        coalesce((b -> 'input' ->> 'run_in_background')::BOOL, false) AS bg, step
 FROM blocks WHERE (b ->> 'type') = 'tool_use';
 -- Text that starts with < is a harness note or another agent.

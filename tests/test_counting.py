@@ -112,7 +112,7 @@ def test_a_measures_file_with_a_control_character_is_refused(tmp_path: Path):
     write(tmp_path / "projects" / "one", "s1", [typed("u1", "s1", "2026-01-01T09:00:00.000Z", "hi")])
     (tmp_path / "measures.sql").write_text(MEASURES.replace("%bad%", "%\bbad%"))
 
-    with pytest.raises(ValueError, match="lines 2"):
+    with pytest.raises(SystemExit, match="lines 2"):
         count(str(tmp_path / "projects" / "*" / "*.jsonl"), tmp_path / "measures.sql", tmp_path / "x.duckdb")
 
 
@@ -124,9 +124,12 @@ def test_a_browser_call_keeps_its_url_or_action(tmp_path: Path):
 
     entries = [
         typed("u1", "s1", "2026-01-01T09:00:00.000Z", "change the setting"),
-        call("u2", "2026-01-01T09:00:01.000Z", "browser__navigate", {"url": "https://example.com/settings"}),
-        call("u3", "2026-01-01T09:00:02.000Z", "browser__computer", {"action": "screenshot"}),
-        call("u4", "2026-01-01T09:00:03.000Z", "browser__computer", {"action": "left_click", "coordinate": [1, 2]}),
+        call("u2", "2026-01-01T09:00:01.000Z", "mcp__Browser__navigate", {"url": "https://example.com/settings"}),
+        call("u3", "2026-01-01T09:00:02.000Z", "mcp__Browser__computer", {"action": "screenshot"}),
+        call(
+            "u4", "2026-01-01T09:00:03.000Z", "mcp__Browser__computer", {"action": "left_click", "coordinate": [1, 2]}
+        ),
+        call("u5", "2026-01-01T09:00:04.000Z", "WebFetch", {"url": "left_click"}),
     ]
     write(tmp_path / "projects" / "one", "s1", entries)
     measures = """CREATE TEMP TABLE chances AS
@@ -140,4 +143,5 @@ SELECT 'clicks' AS measure, s, "day", ts, uuid, arg = 'left_click' AS miss FROM 
         (False,),
         (False,),
         (True,),
+        (False,),
     ]
