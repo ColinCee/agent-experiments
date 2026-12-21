@@ -234,8 +234,8 @@ importers:
         specifier: ^31.0.0
         version: 31.0.0
       modern-web-guidance:
-        specifier: 1.0.0
-        version: 1.0.0
+        specifier: 1.0.5
+        version: 1.0.5
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -1744,8 +1744,8 @@ packages:
   minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
 
-  modern-web-guidance@1.0.0:
-    resolution: {integrity: sha512-vafIZwC8AS6QjM2yyoflZbnc7n3/TVOMLbEMRdPTwcFy0f9/Tq8s5rJQ8UIqRt2KPl9ixravyaMR4nTGuUrcmg==}
+  modern-web-guidance@1.0.5:
+    resolution: {integrity: sha512-/v3qjzCq5qJJT2WfILhMpBGwmkcYTYPW7RiXvdasHzjaAOZyhzdy7aVUb3/PxL43AcT8VJEIDnG1WE6YSyxqfQ==}
     engines: {node: '>=22.0.0', vscode: ^1.90.0}
     hasBin: true
 
@@ -3587,7 +3587,7 @@ snapshots:
 
   minimist@1.2.8: {}
 
-  modern-web-guidance@1.0.0: {}
+  modern-web-guidance@1.0.5: {}
 
   ms@2.1.3: {}
 
